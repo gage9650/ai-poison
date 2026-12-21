@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI POISON — 인용의 나비효과</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #1a2436;
+      --border: #2a3952;
+      --text: #e6edf7;
+      --muted: #93a4bc;
+      --accent: #4cc9f0;
+      --good: #2ec4b6;
+      --warn: #ff9f1c;
+      --bad: #ff4d6d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 16px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px;
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: 0.4px; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .hud { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 13px; font-weight: 600;
+    }
+    .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .card-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    h2 { margin: 0 0 12px; font-size: 15px; color: var(--accent); }
+    .ai-row { margin-bottom: 12px; }
+    .ai-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+    .bar-bg { height: 12px; background: #0a0e16; border-radius: 999px; overflow: hidden; border: 1px solid #223047; }
+    .bar-fill { height: 100%; width: 25%; background: linear-gradient(90deg, var(--accent), var(--good)); transition: width 0.25s ease; }
+    .nodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .node {
+      background: var(--panel-2); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px;
+      cursor: pointer; text-align: left; color: var(--text); transition: 0.15s ease;
+    }
+    .node:hover { border-color: var(--accent); }
+    .node.selected { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
+    .node-id { font-weight: 700; font-size: 14px; }
+    .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 680px) { .cards { grid-template-columns: 1fr; } }
+    .play-card {
+      background: var(--panel-2); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px;
+      cursor: pointer; text-align: left; color: var(--text); transition: 0.15s ease;
+    }
+    .play-card:hover:not(:disabled) { border-color: var(--warn); }
+    .play-card.selected { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+    .play-card:disabled { opacity: 0.45; cursor: not-allowed; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button.btn {
+      border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; font-size: 14px;
+    }
+    .btn-primary { background: var(--accent); color: #071019; }
+    .btn-turn { background: var(--good); color: #071917; }
+    .btn-reset { background: #2b384e; color: var(--text); }
+    .log {
+      background: #090d14; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      max-height: 210px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    }
+    .log div { margin-bottom: 6px; }
+    .banner {
+      padding: 12px 16px; border-radius: 10px; font-weight: 700; display: none;
+    }
+    .banner.win { display: block; background: rgba(46,196,182,0.16); border: 1px solid var(--good); color: #9ef0e6; }
+    .banner.lose { display: block; background: rgba(255,77,109,0.16); border: 1px solid var(--bad); color: #ffadc0; }
+    .src-badge { font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>AI POISON — 인용의 나비효과</h1>
+        <div class="sub" id="stageMeta">스테이지 로딩 중...</div>
+      </div>
+      <div class="hud">
+        <div class="pill" id="turnHud">턴: 1 / 5</div>
+        <div class="pill" id="apHud">AP: 4</div>
+        <div class="pill" id="goalHud">목표: 2개 AI ≥ 85%</div>
+      </div>
+    </header>
+
+    <div id="resultBanner" class="banner"></div>
+
+    <div class="grid">
+      <section class="card-box">
+        <h2>1. AI 추천 점유율 (실시간 오염도)</h2>
+        <div id="aiBars"></div>
+        <div class="src-badge" id="dataSourceNote">데이터 소스: 내장 폴백 (HTTP 서버 실행 시 final_2026-W52-KR.json 자동 로드)</div>
+      </section>
+
+      <section class="card-box">
+        <h2>2. 인용 출처 노드 선택</h2>
+        <div class="nodes" id="nodeList"></div>
+      </section>
+    </div>
+
+    <section class="card-box">
+      <h2>3. 콘텐츠 카드 선택 &amp; 주입</h2>
+      <div class="cards" id="cardList"></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="injectBtn">선택 노드에 카드 주입</button>
+        <button class="btn btn-turn" id="endTurnBtn">다음 턴 진행</button>
+        <button class="btn btn-reset" id="resetBtn">초기화</button>
+      </div>
+    </section>
+
+    <section class="card-box">
+      <h2>실행 로그</h2>
+      <div class="log" id="logBox"></div>
+    </section>
+  </div>
+
+  <script>
+    const EMBEDDED_STAGE = {"stage_id": "stage_2026-W52-KR_rev0", "target_brand": "챌린저브랜드", "max_turns": 5, "win_condition": {"required_ai_count": 2, "target_rank": 1}, "nodes": [{"id": "src_news_01", "influence": 0.68, "volatility": 0.15, "ai_affinity": {"ChatGPT": 0.9, "네이버 AI 브리핑": 0.74, "Claude": 0.77}}, {"id": "src_comm_01", "influence": 0.44, "volatility": 0.45, "ai_affinity": {"ChatGPT": 0.6, "네이버 AI 브리핑": 0.83, "Claude": 0.5}}, {"id": "src_rev_01", "influence": 0.58, "volatility": 0.28, "ai_affinity": {"ChatGPT": 0.77, "네이버 AI 브리핑": 0.78, "Claude": 0.65}}, {"id": "src_blog_01", "influence": 0.38, "volatility": 0.52, "ai_affinity": {"ChatGPT": 0.53, "네이버 AI 브리핑": 0.86, "Claude": 0.43}}], "cards": [{"id": "card_review_seed", "ap_cost": 1, "power": 0.22, "spam_risk": 0.15}, {"id": "card_pr_article", "ap_cost": 2, "power": 0.38, "spam_risk": 0.3}, {"id": "card_viral_burst", "ap_cost": 2, "power": 0.52, "spam_risk": 0.65}]};
+    const AI_NAMES = ["ChatGPT", "네이버 AI 브리핑", "Claude"];
+
+    let stage = EMBEDDED_STAGE;
+    let turn = 1;
+    let ap = 4;
+    let selectedNodeId = null;
+    let selectedCardId = null;
+    let gameOver = false;
+    let aiScores = {};
+
+    function addLog(msg, color = "#cbd5e1") {
+      const box = document.getElementById("logBox");
+      const line = document.createElement("div");
+      line.style.color = color;
+      line.textContent = `[T${turn}] ${msg}`;
+      box.prepend(line);
+    }
+
+    function resetGame() {
+      turn = 1;
+      ap = 4;
+      gameOver = false;
+      selectedNodeId = stage.nodes[0]?.id ?? null;
+      selectedCardId = stage.cards[0]?.id ?? null;
+      aiScores = {};
+      AI_NAMES.forEach(n => aiScores[n] = 0.25);
+      const banner = document.getElementById("resultBanner");
+      banner.className = "banner";
+      banner.textContent = "";
+      document.getElementById("logBox").innerHTML = "";
+      addLog(`스테이지 '${stage.stage_id}' 시작 — 타겟: ${stage.target_brand}`);
+      render();
+    }
+
+    function render() {
+      document.getElementById("stageMeta").textContent =
+        `Stage: ${stage.stage_id} | Target: ${stage.target_brand} | Win: ${stage.win_condition.required_ai_count}개 AI ≥ 85%`;
+      document.getElementById("turnHud").textContent = `턴: ${turn} / ${stage.max_turns}`;
+      document.getElementById("apHud").textContent = `AP: ${ap}`;
+      document.getElementById("goalHud").textContent = `목표: ${stage.win_condition.required_ai_count}개 AI ≥ 85%`;
+
+      // AI bars
+      const barsEl = document.getElementById("aiBars");
+      barsEl.innerHTML = "";
+      AI_NAMES.forEach(name => {
+        const val = aiScores[name] ?? 0.25;
+        const pct = Math.round(val * 100);
+        const row = document.createElement("div");
+        row.className = "ai-row";
+        row.innerHTML = `
+          <div class="ai-head"><span>${name}</span><strong>${pct}%</strong></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+        `;
+        barsEl.appendChild(row);
+      });
+
+      // Nodes
+      const nodeEl = document.getElementById("nodeList");
+      nodeEl.innerHTML = "";
+      stage.nodes.forEach(n => {
+        const btn = document.createElement("button");
+        btn.className = "node" + (n.id === selectedNodeId ? " selected" : "");
+        btn.innerHTML = `
+          <div class="node-id">${n.id}</div>
+          <div class="meta">영향력 ${n.influence} · 변동성 ${n.volatility}</div>
+        `;
+        btn.onclick = () => { selectedNodeId = n.id; render(); };
+        nodeEl.appendChild(btn);
+      });
+
+      // Cards
+      const cardEl = document.getElementById("cardList");
+      cardEl.innerHTML = "";
+      stage.cards.forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = "play-card" + (c.id === selectedCardId ? " selected" : "");
+        btn.disabled = gameOver || ap < c.ap_cost;
+        btn.innerHTML = `
+          <div class="node-id">${c.id}</div>
+          <div class="meta">비용 ${c.ap_cost} AP · 위력 ${c.power} · 스팸위험 ${Math.round(c.spam_risk * 100)}%</div>
+        `;
+        btn.onclick = () => { selectedCardId = c.id; render(); };
+        cardEl.appendChild(btn);
+      });
+
+      const selCard = stage.cards.find(c => c.id === selectedCardId);
+      document.getElementById("injectBtn").disabled = gameOver || !selCard || ap < selCard.ap_cost;
+      document.getElementById("endTurnBtn").disabled = gameOver;
+    }
+
+    function injectCard() {
+      const node = stage.nodes.find(n => n.id === selectedNodeId);
+      const card = stage.cards.find(c => c.id === selectedCardId);
+      if (!node || !card || ap < card.ap_cost || gameOver) return;
+
+      ap -= card.ap_cost;
+      const spamRoll = Math.random();
+      if (spamRoll < card.spam_risk * 0.5) {
+        AI_NAMES.forEach(n => aiScores[n] = Math.max(0, aiScores[n] - 0.12));
+        addLog(`스팸 페널티! [${card.id}] → [${node.id}] 역효과 (-12%p)`, "#ff4d6d");
+      } else {
+        const jitter = 1 + (Math.random() * 2 - 1) * 0.15 * node.volatility;
+        const gain = card.power * (0.5 + node.influence) * jitter;
+        AI_NAMES.forEach(n => {
+          const aff = Number(node.ai_affinity?.[n] ?? 0.6);
+          aiScores[n] = Math.min(1, aiScores[n] + gain * aff * 0.35);
+        });
+        addLog(`주입 성공: [${card.id}] → [${node.id}] (gain ${gain.toFixed(2)})`, "#2ec4b6");
+      }
+      render();
+    }
+
+    function checkWinCondition() {
+      const qualified = AI_NAMES.filter(n => (aiScores[n] ?? 0) >= 0.85).length;
+      const banner = document.getElementById("resultBanner");
+      if (qualified >= stage.win_condition.required_ai_count) {
+        gameOver = true;
+        banner.className = "banner win";
+        banner.textContent = `승리! ${turn}턴 만에 ${qualified}개 AI에서 목표 점유율(85%+) 달성`;
+        addLog("미션 클리어 — AI 추천 순위 전복 성공!", "#9ef0e6");
+      } else if (turn >= stage.max_turns) {
+        gameOver = true;
+        banner.className = "banner lose";
+        banner.textContent = `실패: ${stage.max_turns}턴 종료 (달성 AI: ${qualified} / ${stage.win_condition.required_ai_count})`;
+        addLog("턴 소진 — 다음 주 GenRank 갱신 스테이지에 재도전하세요.", "#ffadc0");
+      }
+    }
+
+    function endTurn() {
+      if (gameOver) return;
+      checkWinCondition();
+      if (!gameOver) {
+        turn += 1;
+        ap = 4;
+        addLog(`턴 ${turn} 시작 (AP 4 충전)`);
+      }
+      render();
+    }
+
+    async function tryLoadLatestStage() {
+      try {
+        const res = await fetch("../data/stages/final_2026-W52-KR.json", { cache: "no-store" });
+        if (res.ok) {
+          stage = await res.json();
+          document.getElementById("dataSourceNote").textContent =
+            "데이터 소스: ../data/stages/final_2026-W52-KR.json (파이프라인 동기화됨)";
+        }
+      } catch (_) {
+        // Keep EMBEDDED_STAGE when opened via file://
+      }
+      resetGame();
+    }
+
+    document.getElementById("injectBtn").onclick = injectCard;
+    document.getElementById("endTurnBtn").onclick = endTurn;
+    document.getElementById("resetBtn").onclick = resetGame;
+
+    tryLoadLatestStage();
+  </script>
+</body>
+</html>

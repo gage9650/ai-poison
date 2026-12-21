@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ai-poison-self-improvement-\${{ github.ref }}
+  group: ai-poison-self-improvement-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -22,8 +22,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    env:
-      AI_POISON_REPORT_DIR: \${{ runner.temp }}/ai-poison-reports
     steps:
       - name: Check out feature branch without persisting credentials
         uses: actions/checkout@v4
@@ -40,39 +38,44 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Observe repository and create improvement proposals
+        env:
+          AI_POISON_REPORT_DIR: ${{ runner.temp }}/ai-poison-reports
         run: python -m agents.self_improver
 
       - name: Convert proposals into constrained task specs
         env:
-          AI_POISON_MODEL_PROVIDER: \${{ vars.AI_POISON_MODEL_PROVIDER || 'mock' }}
-          AI_POISON_MODEL: \${{ vars.AI_POISON_MODEL || 'mock-planner' }}
-          AI_POISON_API_BASE: \${{ vars.AI_POISON_API_BASE || '' }}
-          AI_POISON_API_KEY: \${{ secrets.AI_POISON_API_KEY }}
+          AI_POISON_REPORT_DIR: ${{ runner.temp }}/ai-poison-reports
+          AI_POISON_MODEL_PROVIDER: ${{ vars.AI_POISON_MODEL_PROVIDER || 'mock' }}
+          AI_POISON_MODEL: ${{ vars.AI_POISON_MODEL || 'mock-planner' }}
+          AI_POISON_API_BASE: ${{ vars.AI_POISON_API_BASE || '' }}
+          AI_POISON_API_KEY: ${{ secrets.AI_POISON_API_KEY }}
         run: python -m agents.planner
 
       - name: Apply allowlisted changes on an isolated task branch
         id: coder
         env:
-          AI_POISON_MODEL_PROVIDER: \${{ vars.AI_POISON_MODEL_PROVIDER || 'mock' }}
-          AI_POISON_MODEL: \${{ vars.AI_POISON_MODEL || 'mock-planner' }}
-          AI_POISON_API_BASE: \${{ vars.AI_POISON_API_BASE || '' }}
-          AI_POISON_API_KEY: \${{ secrets.AI_POISON_API_KEY }}
+          AI_POISON_REPORT_DIR: ${{ runner.temp }}/ai-poison-reports
+          AI_POISON_MODEL_PROVIDER: ${{ vars.AI_POISON_MODEL_PROVIDER || 'mock' }}
+          AI_POISON_MODEL: ${{ vars.AI_POISON_MODEL || 'mock-planner' }}
+          AI_POISON_API_BASE: ${{ vars.AI_POISON_API_BASE || '' }}
+          AI_POISON_API_KEY: ${{ secrets.AI_POISON_API_KEY }}
         run: python -m agents.coder
 
       - name: Run QA against the exact proposed change set
         id: qa
         if: steps.coder.outputs.ready == 'true'
         env:
-          AI_POISON_CHANGED_FILES: \${{ steps.coder.outputs.changed_files }}
+          AI_POISON_REPORT_DIR: ${{ runner.temp }}/ai-poison-reports
+          AI_POISON_CHANGED_FILES: ${{ steps.coder.outputs.changed_files }}
         run: python -m agents.qa
 
       - name: Push the verified task branch
         id: publish
         if: steps.coder.outputs.ready == 'true' && steps.qa.outcome == 'success'
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          BRANCH_NAME: \${{ steps.coder.outputs.branch }}
-          CHANGED_FILES: \${{ steps.coder.outputs.changed_files }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH_NAME: ${{ steps.coder.outputs.branch }}
+          CHANGED_FILES: ${{ steps.coder.outputs.changed_files }}
         run: |
           python - <<'PY'
           import json
@@ -118,8 +121,8 @@ jobs:
         if: steps.publish.outcome == 'success'
         uses: actions/github-script@v7
         env:
-          BRANCH_NAME: \${{ steps.coder.outputs.branch }}
-          PR_TITLE: \${{ steps.coder.outputs.title }}
+          BRANCH_NAME: ${{ steps.coder.outputs.branch }}
+          PR_TITLE: ${{ steps.coder.outputs.title }}
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -154,7 +157,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ai-poison-self-improvement-\${{ github.run_id }}-\${{ github.run_attempt }}
-          path: \${{ runner.temp }}/ai-poison-reports/
+          name: ai-poison-self-improvement-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ai-poison-reports/
           if-no-files-found: warn
           retention-days: 30

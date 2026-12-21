@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "max_proposals_per_run": 5,
+  "max_iterations_per_run": 1,
+  "allow_source_writes": false,
+  "require_tests_before_pull_request": true,
+  "protected_paths": [".github/workflows/**", "config/**", "schemas/**", "shared_state/state.json"],
+  "signals": {
+    "readme_min_chars": 300,
+    "require_tests": true,
+    "flag_tracked_bytecode": true,
+    "flag_unbounded_pipeline_loop": true
+  }
+}

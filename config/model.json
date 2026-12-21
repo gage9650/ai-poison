@@ -1,0 +1,7 @@
+{
+  "provider": "mock",
+  "model": "mock-planner",
+  "api_base": "",
+  "timeout_seconds": 30,
+  "max_output_tokens": 900
+}

@@ -61,9 +61,17 @@ jobs:
           AI_POISON_API_KEY: ${{ secrets.AI_POISON_API_KEY }}
         run: python -m agents.coder
 
+      - name: Independently review the proposed changes
+        id: reviewer
+        if: steps.coder.outputs.ready == 'true'
+        env:
+          AI_POISON_REPORT_DIR: ${{ runner.temp }}/ai-poison-reports
+          AI_POISON_CHANGED_FILES: ${{ steps.coder.outputs.changed_files }}
+        run: python -m agents.reviewer
+
       - name: Run QA against the exact proposed change set
         id: qa
-        if: steps.coder.outputs.ready == 'true'
+        if: steps.coder.outputs.ready == 'true' && steps.reviewer.outcome == 'success'
         env:
           AI_POISON_REPORT_DIR: ${{ runner.temp }}/ai-poison-reports
           AI_POISON_CHANGED_FILES: ${{ steps.coder.outputs.changed_files }}
@@ -71,7 +79,7 @@ jobs:
 
       - name: Create verified task branch and draft pull request
         id: publish
-        if: steps.coder.outputs.ready == 'true' && steps.qa.outcome == 'success'
+        if: steps.coder.outputs.ready == 'true' && steps.reviewer.outcome == 'success' && steps.qa.outcome == 'success'
         uses: actions/github-script@v7
         env:
           BRANCH_NAME: ${{ steps.coder.outputs.branch }}

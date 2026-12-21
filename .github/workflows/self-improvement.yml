@@ -1,4 +1,5 @@
 name: AI POISON Self-Improvement
+
 on:
   push:
     branches:
@@ -6,39 +7,154 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "30 1 * * 1"
+
 permissions:
   contents: read
+
 concurrency:
-  group: ai-poison-self-improvement
+  group: ai-poison-self-improvement-\${{ github.ref }}
   cancel-in-progress: false
+
 jobs:
-  assess:
+  improve:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      AI_POISON_REPORT_DIR: \${{ runner.temp }}/ai-poison-reports
     steps:
-      - name: Check out repository
+      - name: Check out feature branch without persisting credentials
         uses: actions/checkout@v4
+        with:
+          ref: feature/multi-agent-automation
+          persist-credentials: false
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Run regression tests
+
+      - name: Run baseline regression tests
         run: python -m unittest discover -s tests -v
-      - name: Generate improvement proposals
+
+      - name: Observe repository and create improvement proposals
         run: python -m agents.self_improver
+
       - name: Convert proposals into constrained task specs
         env:
-          AI_POISON_MODEL_PROVIDER: ${{ vars.AI_POISON_MODEL_PROVIDER || 'mock' }}
-          AI_POISON_MODEL: ${{ vars.AI_POISON_MODEL || 'mock-planner' }}
-          AI_POISON_API_BASE: ${{ vars.AI_POISON_API_BASE || '' }}
-          AI_POISON_API_KEY: ${{ secrets.AI_POISON_API_KEY }}
+          AI_POISON_MODEL_PROVIDER: \${{ vars.AI_POISON_MODEL_PROVIDER || 'mock' }}
+          AI_POISON_MODEL: \${{ vars.AI_POISON_MODEL || 'mock-planner' }}
+          AI_POISON_API_BASE: \${{ vars.AI_POISON_API_BASE || '' }}
+          AI_POISON_API_KEY: \${{ secrets.AI_POISON_API_KEY }}
         run: python -m agents.planner
-      - name: Upload assessment report
+
+      - name: Apply allowlisted changes on an isolated task branch
+        id: coder
+        env:
+          AI_POISON_MODEL_PROVIDER: \${{ vars.AI_POISON_MODEL_PROVIDER || 'mock' }}
+          AI_POISON_MODEL: \${{ vars.AI_POISON_MODEL || 'mock-planner' }}
+          AI_POISON_API_BASE: \${{ vars.AI_POISON_API_BASE || '' }}
+          AI_POISON_API_KEY: \${{ secrets.AI_POISON_API_KEY }}
+        run: python -m agents.coder
+
+      - name: Run QA against the exact proposed change set
+        id: qa
+        if: steps.coder.outputs.ready == 'true'
+        env:
+          AI_POISON_CHANGED_FILES: \${{ steps.coder.outputs.changed_files }}
+        run: python -m agents.qa
+
+      - name: Push the verified task branch
+        id: publish
+        if: steps.coder.outputs.ready == 'true' && steps.qa.outcome == 'success'
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          BRANCH_NAME: \${{ steps.coder.outputs.branch }}
+          CHANGED_FILES: \${{ steps.coder.outputs.changed_files }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+
+          token = os.environ.get("GH_TOKEN", "")
+          repo = os.environ["GITHUB_REPOSITORY"]
+          branch = os.environ["BRANCH_NAME"]
+          files = json.loads(os.environ["CHANGED_FILES"])
+          if not token or not re.fullmatch(r"ai-poison/auto/[a-z0-9-]{1,80}", branch):
+              raise SystemExit("Publishing credentials or branch name failed validation.")
+          if not isinstance(files, list) or not files or len(files) > 20:
+              raise SystemExit("Publishing file list failed validation.")
+          for path in files:
+              if not isinstance(path, str) or not re.fullmatch(r"[A-Za-z0-9_.\-/]+", path):
+                  raise SystemExit("Publishing path failed validation.")
+              if path.startswith((".github/", "config/", "schemas/")) or path in (
+                  "agents/coder.py", "agents/qa.py", "agents/model_client.py"
+              ):
+                  raise SystemExit("Publishing attempted to include a protected path.")
+
+          def run(args):
+              result = subprocess.run(args, capture_output=True, text=True, timeout=60)
+              if result.returncode:
+                  raise SystemExit("A fixed Git publishing operation failed; inspect the workflow logs.")
+
+          run(["git", "config", "user.name", "github-actions[bot]"])
+          run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
+          run(["git", "add", "--", *files])
+          staged = subprocess.run(["git", "diff", "--cached", "--quiet"], capture_output=True)
+          if staged.returncode == 0:
+              raise SystemExit("No staged changes were available to publish.")
+          run(["git", "diff", "--cached", "--check"])
+          run(["git", "commit", "-m", "AI POISON: verified automated improvements"])
+          remote = "https://x-access-token:" + token + "@github.com/" + repo + ".git"
+          run(["git", "push", remote, "HEAD:refs/heads/" + branch])
+          print("Verified task branch pushed.")
+          PY
+
+      - name: Open or reuse a draft pull request
+        if: steps.publish.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          BRANCH_NAME: \${{ steps.coder.outputs.branch }}
+          PR_TITLE: \${{ steps.coder.outputs.title }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const head = process.env.BRANCH_NAME;
+            const base = "feature/multi-agent-automation";
+            const title = process.env.PR_TITLE || "AI POISON automated improvement";
+            const existing = await github.rest.pulls.list({
+              owner, repo, state: "open", head: owner + ":" + head, base
+            });
+            if (existing.data.length) {
+              core.info("Reusing existing draft PR: " + existing.data[0].html_url);
+            } else {
+              const created = await github.rest.pulls.create({
+                owner, repo, head, base, title, draft: true,
+                body: [
+                  "## AI POISON automated improvement",
+                  "",
+                  "This draft was created by the constrained self-improvement workflow.",
+                  "",
+                  "- Observer and Planner produced a bounded task specification.",
+                  "- Coder changed only the task allowlist on an isolated branch.",
+                  "- QA passed repository unit tests, Python compile check, and Git diff check.",
+                  "- No automatic merge was performed.",
+                  "",
+                  "Inspect the diff and CI results before merging into the feature branch."
+                ].join("\n")
+              });
+              core.info("Draft PR created: " + created.data.html_url);
+            }
+
+      - name: Upload self-improvement reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: self-improvement-report
-          path: |
-            reports/self_improvement/latest.json
-            reports/self_improvement/tasks.json
-          if-no-files-found: error
+          name: ai-poison-self-improvement-\${{ github.run_id }}-\${{ github.run_attempt }}
+          path: \${{ runner.temp }}/ai-poison-reports/
+          if-no-files-found: warn
           retention-days: 30

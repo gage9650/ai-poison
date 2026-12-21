@@ -20,7 +20,7 @@ AI POISON이 저장소와 파이프라인 상태를 주기적으로 점검하고
 - .github/workflows/self-improvement.yml: 매주 월요일 자동 점검 및 수동 실행
 - 보고서는 Actions artifact로 보관
 
-현재 단계는 **읽기 전용 평가·계획**이다. AI가 임의로 코드를 수정하거나 PR을 만들지는 않는다. 이 경계를 먼저 검증한 뒤 코딩 에이전트와 모델 API를 연결한다.
+현재 단계는 **읽기 전용 평가·계획**이다. ModelClient는 기본 Mock 모드와 OpenAI-compatible API를 지원하고, Planner는 개선 제안을 검증된 작업 명세로 바꾼다. AI가 코드를 수정하거나 PR을 만들지는 않는다. 실제 코딩 에이전트는 다음 단계에서 격리 실행 및 QA 경계와 함께 연결한다.
 
 ## 실행 흐름
 ```text
@@ -33,7 +33,10 @@ Observer + Self-Improvement Planner
 Prioritized proposal report
         |
         v
-[Milestone 2] LLM task planner
+ModelClient (Mock / OpenAI-compatible)
+        |
+        v
+LLM task planner + strict task validation
         |
         v
 [Milestone 3] isolated coding branch

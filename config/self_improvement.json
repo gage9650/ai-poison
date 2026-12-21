@@ -21,5 +21,7 @@
     "require_tests": true,
     "flag_tracked_bytecode": true,
     "flag_unbounded_pipeline_loop": true
-  }
+  },
+  "allow_isolated_task_writes": true,
+  "max_changed_lines_per_run": 2000
 }

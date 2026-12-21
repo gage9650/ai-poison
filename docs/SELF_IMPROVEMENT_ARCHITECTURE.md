@@ -8,8 +8,9 @@ AI POISON이 저장소를 주기적으로 점검하고, 개선 과제를 만들�
 1. **Observer** — 저장소의 문서 상태, 추적 중인 Python bytecode, 기존 재시도 제한 등을 읽고 개선안을 만든다. 소스 파일은 수정하지 않는다.
 2. **Planner** — 모델 또는 기본 Mock 모드로 개선안을 작업 명세(JSON)로 바꾸고 제안된 파일 목록과 보호 경로를 검증한다.
 3. **Coder** — 명세에 적힌 파일만 수정한다. 경로 탈출, 심볼릭 링크, 중복 경로, 보호 파일, 큰 파일, UTF-8이 아닌 파일을 거부한다. 모델이 반환한 셸 명령은 실행하지 않는다.
-4. **QA** — 실제 Git 변경 파일 목록이 Coder의 허용 목록과 일치하는지 확인한 뒤 단위 테스트, Python 컴파일, git diff --check를 실행한다.
-5. **Publisher** — QA 성공 이후에만 별도 작업 브랜치를 원격에 push하고 feature/multi-agent-automation을 대상으로 Draft PR을 만든다. 토큰은 이 최종 단계에만 제공된다.
+4. **Reviewer** — QA와 별개로 실제 변경 목록, 보호 경로, 파일 크기, 텍스트 인코딩 및 비밀정보 패턴을 다시 검사한다.
+5. **QA** — 실제 Git 변경 파일 목록이 Coder의 허용 목록과 일치하는지 확인한 뒤 단위 테스트, Python 컴파일, git diff --check를 실행한다.
+6. **Publisher** — QA 성공 이후에만 별도 작업 브랜치를 원격에 push하고 feature/multi-agent-automation을 대상으로 Draft PR을 만든다. 토큰은 이 최종 단계에만 제공된다.
 6. **Human review** — 사람은 PR diff와 CI 결과를 확인한 뒤 직접 병합 여부를 결정한다. 자동 병합은 없다.
 
 ## 실행 흐름
@@ -43,7 +44,7 @@ AI POISON이 저장소를 주기적으로 점검하고, 개선 과제를 만들�
 - Coder/QA 단계에는 GitHub 쓰기 토큰이 전달되지 않는다. 토큰은 테스트가 끝난 뒤 고정 Git 작업을 수행하는 Publisher 단계에서만 사용한다.
 - 테스트 실패, 파일 목록 불일치, 모델 출력 검증 실패 시 PR을 만들지 않는다.
 - Workflow는 main을 수정하지 않으며 자동 병합하지 않는다.
-- 저장소 설정에서 Actions의 GITHUB_TOKEN에 Contents 및 Pull requests 쓰기 권한이 허용되어야 Draft PR 생성까지 완료된다.
+- 저장소 설정에서 Settings → Actions → General의 **Allow GitHub Actions to create and approve pull requests** 옵션이 켜져 있어야 Actions가 Draft PR을 자동 생성한다. 꺼져 있으면 검증된 작업 브랜치와 artifact는 생성되고, PR 생성은 경고로 표시한다.
 - schedule 이벤트는 GitHub 정책상 기본 브랜치에 workflow가 존재해야 활성화된다. 기능 브랜치에서는 push와 수동 실행을 사용할 수 있다.
 
 ## 관련 파일
@@ -52,6 +53,7 @@ AI POISON이 저장소를 주기적으로 점검하고, 개선 과제를 만들�
 - agents/planner.py — task planner 및 검증
 - agents/model_client.py — Mock / OpenAI-compatible API client
 - agents/coder.py — allowlist 기반 코드 적용
+- agents/reviewer.py — 독립 정적 검토
 - agents/qa.py — 고정 테스트 및 변경 파일 검증
 - config/self_improvement.json — 작업·파일·보호 경로 제한
 - .github/workflows/self-improvement.yml — 실행 및 Draft PR 연결

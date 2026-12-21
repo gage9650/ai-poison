@@ -26,10 +26,14 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Generate improvement proposals
         run: python -m agents.self_improver
+      - name: Convert proposals into constrained task specs
+        run: python -m agents.planner
       - name: Upload assessment report
         uses: actions/upload-artifact@v4
         with:
           name: self-improvement-report
-          path: reports/self_improvement/latest.json
+          path: |
+            reports/self_improvement/latest.json
+            reports/self_improvement/tasks.json
           if-no-files-found: error
           retention-days: 30

@@ -69,89 +69,109 @@ jobs:
           AI_POISON_CHANGED_FILES: ${{ steps.coder.outputs.changed_files }}
         run: python -m agents.qa
 
-      - name: Push the verified task branch
+      - name: Create verified task branch and draft pull request
         id: publish
         if: steps.coder.outputs.ready == 'true' && steps.qa.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH_NAME: ${{ steps.coder.outputs.branch }}
-          CHANGED_FILES: ${{ steps.coder.outputs.changed_files }}
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          import re
-          import subprocess
-
-          token = os.environ.get("GH_TOKEN", "")
-          repo = os.environ["GITHUB_REPOSITORY"]
-          branch = os.environ["BRANCH_NAME"]
-          files = json.loads(os.environ["CHANGED_FILES"])
-          if not token or not re.fullmatch(r"ai-poison/auto/[a-z0-9-]{1,80}", branch):
-              raise SystemExit("Publishing credentials or branch name failed validation.")
-          if not isinstance(files, list) or not files or len(files) > 20:
-              raise SystemExit("Publishing file list failed validation.")
-          for path in files:
-              if not isinstance(path, str) or not re.fullmatch(r"[A-Za-z0-9_.\-/]+", path):
-                  raise SystemExit("Publishing path failed validation.")
-              if path.startswith((".github/", "config/", "schemas/")) or path in (
-                  "agents/coder.py", "agents/qa.py", "agents/model_client.py"
-              ):
-                  raise SystemExit("Publishing attempted to include a protected path.")
-
-          def run(args):
-              result = subprocess.run(args, capture_output=True, text=True, timeout=60)
-              if result.returncode:
-                  raise SystemExit("A fixed Git publishing operation failed; inspect the workflow logs.")
-
-          run(["git", "config", "user.name", "github-actions[bot]"])
-          run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
-          run(["git", "add", "--", *files])
-          staged = subprocess.run(["git", "diff", "--cached", "--quiet"], capture_output=True)
-          if staged.returncode == 0:
-              raise SystemExit("No staged changes were available to publish.")
-          run(["git", "diff", "--cached", "--check"])
-          run(["git", "commit", "-m", "AI POISON: verified automated improvements"])
-          remote = "https://x-access-token:" + token + "@github.com/" + repo + ".git"
-          run(["git", "push", remote, "HEAD:refs/heads/" + branch])
-          print("Verified task branch pushed.")
-          PY
-
-      - name: Open or reuse a draft pull request
-        if: steps.publish.outcome == 'success'
         uses: actions/github-script@v7
         env:
           BRANCH_NAME: ${{ steps.coder.outputs.branch }}
+          CHANGED_FILES: ${{ steps.coder.outputs.changed_files }}
           PR_TITLE: ${{ steps.coder.outputs.title }}
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
+            const fs = require("fs");
+            const path = require("path");
             const { owner, repo } = context.repo;
-            const head = process.env.BRANCH_NAME;
+            const branch = process.env.BRANCH_NAME;
             const base = "feature/multi-agent-automation";
             const title = process.env.PR_TITLE || "AI POISON automated improvement";
-            const existing = await github.rest.pulls.list({
-              owner, repo, state: "open", head: owner + ":" + head, base
+            const files = JSON.parse(process.env.CHANGED_FILES || "[]");
+            const root = path.resolve(process.env.GITHUB_WORKSPACE);
+
+            if (!/^ai-poison\/auto\/[a-z0-9-]{1,80}$/.test(branch)) {
+              throw new Error("Generated branch name failed validation.");
+            }
+            if (!Array.isArray(files) || files.length < 1 || files.length > 20 ||
+                new Set(files).size !== files.length) {
+              throw new Error("Changed file list failed validation.");
+            }
+
+            const treeEntries = [];
+            for (const file of files) {
+              if (typeof file !== "string" || !/^[A-Za-z0-9_.\/-]+$/.test(file) ||
+                  file.startsWith("/") || file.split("/").includes("..") ||
+                  file.split("/").includes(".git") ||
+                  file.startsWith(".github/") || file.startsWith("config/") ||
+                  file.startsWith("schemas/") ||
+                  ["agents/coder.py", "agents/qa.py", "agents/model_client.py"].includes(file)) {
+                throw new Error("A protected or unsafe path was included in the publish list.");
+              }
+              const absolute = path.resolve(root, file);
+              if (!absolute.startsWith(root + path.sep)) {
+                throw new Error("A changed path escaped the workspace.");
+              }
+              if (fs.existsSync(absolute)) {
+                if (!fs.lstatSync(absolute).isFile()) {
+                  throw new Error("Only regular files may be published.");
+                }
+                const content = fs.readFileSync(absolute, "utf8");
+                const blob = await github.rest.git.createBlob({
+                  owner, repo, content, encoding: "utf-8"
+                });
+                treeEntries.push({ path: file, mode: "100644", type: "blob", sha: blob.data.sha });
+              } else {
+                if (!file.endsWith(".pyc") || !file.includes("/__pycache__/")) {
+                  throw new Error("Only Python bytecode cleanup may delete files.");
+                }
+                treeEntries.push({ path: file, mode: "100644", type: "blob", sha: null });
+              }
+            }
+
+            const baseRef = await github.rest.git.getRef({ owner, repo, ref: "heads/" + base });
+            const baseSha = baseRef.data.object.sha;
+            const baseCommit = await github.rest.git.getCommit({ owner, repo, commit_sha: baseSha });
+            const tree = await github.rest.git.createTree({
+              owner, repo, base_tree: baseCommit.data.tree.sha, tree: treeEntries
             });
+            const commit = await github.rest.git.createCommit({
+              owner, repo,
+              message: "AI POISON: verified automated improvements",
+              tree: tree.data.sha,
+              parents: [baseSha]
+            });
+            await github.rest.git.createRef({
+              owner, repo, ref: "refs/heads/" + branch, sha: commit.data.sha
+            });
+
+            const existing = await github.rest.pulls.list({
+              owner, repo, state: "open", head: owner + ":" + branch, base
+            });
+            let pr;
             if (existing.data.length) {
-              core.info("Reusing existing draft PR: " + existing.data[0].html_url);
+              pr = existing.data[0];
+              core.info("Reusing existing pull request: " + pr.html_url);
             } else {
               const created = await github.rest.pulls.create({
-                owner, repo, head, base, title, draft: true,
+                owner, repo, head: branch, base, title, draft: true,
                 body: [
                   "## AI POISON automated improvement",
                   "",
-                  "This draft was created by the constrained self-improvement workflow.",
+                  "This draft was generated by the constrained self-improvement workflow.",
                   "",
-                  "- Observer and Planner produced a bounded task specification.",
+                  "- Observer and Planner produced a validated task specification.",
                   "- Coder changed only the task allowlist on an isolated branch.",
                   "- QA passed repository unit tests, Python compile check, and Git diff check.",
+                  "- The GitHub token was used only after QA passed.",
                   "- No automatic merge was performed.",
                   "",
                   "Inspect the diff and CI results before merging into the feature branch."
                 ].join("\n")
               });
-              core.info("Draft PR created: " + created.data.html_url);
+              pr = created.data;
             }
+            core.setOutput("pull_request_url", pr.html_url);
+            core.info("Draft PR: " + pr.html_url);
 
       - name: Upload self-improvement reports
         if: always()

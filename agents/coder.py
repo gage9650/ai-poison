@@ -242,6 +242,8 @@ def main() -> int:
             return 0
 
         policy = json.loads((root / "config/self_improvement.json").read_text(encoding="utf-8"))
+        if not policy.get("allow_isolated_task_writes", False):
+            raise CoderError("Isolated task writes are disabled by policy.")
         model_config = json.loads((root / "config/model.json").read_text(encoding="utf-8"))
         model = ModelClient(model_config)
         max_tasks = min(max(int(policy.get("max_tasks_per_run", 2)), 1), 5)

@@ -1,5 +1,8 @@
 name: AI POISON Self-Improvement
 on:
+  push:
+    branches:
+      - feature/multi-agent-automation
   workflow_dispatch:
   schedule:
     - cron: "30 1 * * 1"

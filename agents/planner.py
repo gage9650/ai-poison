@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +26,7 @@ def validate_task(task: dict[str, Any], proposal: dict[str, Any], policy: dict[s
     errors: list[str] = []
     required = {"task_id", "objective", "rationale", "files", "acceptance_criteria", "risk", "status"}
     if set(task) != required:
-        errors.append("Task must contain exactly the required keys.")
-        return errors
+        return ["Task must contain exactly the required keys."]
     if task["task_id"] != proposal.get("id"):
         errors.append("Task ID does not match the source proposal.")
     for key in ("objective", "rationale"):
@@ -45,12 +43,11 @@ def validate_task(task: dict[str, Any], proposal: dict[str, Any], policy: dict[s
         for path in task["files"]:
             if not isinstance(path, str) or not _safe_relative_path(path):
                 errors.append("Task contains an unsafe file path.")
-            elif path not in allowed:
+                continue
+            if path not in allowed:
                 errors.append(f"Task requested a file not present in the proposal: {path}")
-            if isinstance(path, str) and any(
-                path == protected or path.startswith(protected.rstrip("*"))
-                for protected in policy.get("protected_paths", [])
-            ):
+            if any(path == protected or path.startswith(protected.rstrip("*"))
+                   for protected in policy.get("protected_paths", [])):
                 errors.append(f"Task targets a protected path: {path}")
     criteria = task["acceptance_criteria"]
     if not isinstance(criteria, list) or not 1 <= len(criteria) <= 8 or any(
@@ -105,7 +102,7 @@ def main() -> int:
     }
     destination = root / "reports/self_improvement/tasks.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    destination.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(output, ensure_ascii=False, indent=2))
     return 0 if not errors else 1
 

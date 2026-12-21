@@ -6,7 +6,7 @@
   "require_tests_before_pull_request": true,
   "max_tasks_per_run": 2,
   "max_prompt_chars": 6000,
-  "max_files_per_task": 10,
+  "max_files_per_task": 20,
   "max_file_bytes": 100000,
   "protected_paths": [
     ".github/**",

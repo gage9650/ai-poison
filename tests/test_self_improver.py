@@ -17,6 +17,7 @@ class SelfImproverTests(unittest.TestCase):
 
     def test_proposals_are_bounded(self):
         with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
             proposals = assess_repository(root, {"max_proposals_per_run": 1,
                 "signals": {"readme_min_chars": 300, "require_tests": True}})
             self.assertLessEqual(len(proposals), 1)

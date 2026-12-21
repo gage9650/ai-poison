@@ -1,0 +1,21 @@
+{
+  "run_id": "run_20261221_01",
+  "week_key": "2026-W52-KR",
+  "category": "선크림",
+  "status": "APPROVED",
+  "revision_count": 0,
+  "raw_snapshot_path": "data/raw/snapshot_2026-W52-KR.json",
+  "stage_draft_path": "data/stages/draft_2026-W52-KR_rev0.json",
+  "final_stage_path": "data/stages/final_2026-W52-KR.json",
+  "qa_report": {
+    "passed": true,
+    "win_rate_sim": 0.532,
+    "avg_turns": 4.48,
+    "spam_rate": 0.348,
+    "issues": []
+  },
+  "pd_decision": {
+    "decision": "APPROVED",
+    "reason": "Passed QA win-rate bounds."
+  }
+}

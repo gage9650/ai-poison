@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "stage_id",
+    "target_brand",
+    "max_turns",
+    "win_condition",
+    "nodes",
+    "cards"
+  ],
+  "properties": {
+    "stage_id": {
+      "type": "string"
+    },
+    "target_brand": {
+      "type": "string"
+    },
+    "max_turns": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "win_condition": {
+      "type": "object",
+      "required": [
+        "required_ai_count",
+        "target_rank"
+      ],
+      "properties": {
+        "required_ai_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "target_rank": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "influence",
+          "volatility",
+          "ai_affinity"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "influence": {
+            "type": "number"
+          },
+          "volatility": {
+            "type": "number"
+          },
+          "ai_affinity": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "ap_cost",
+          "power",
+          "spam_risk"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ap_cost": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "power": {
+            "type": "number"
+          },
+          "spam_risk": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  }
+}

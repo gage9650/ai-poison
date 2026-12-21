@@ -1,0 +1,71 @@
+{
+  "stage_id": "stage_2026-W52-KR_rev0",
+  "target_brand": "챌린저브랜드",
+  "max_turns": 5,
+  "win_condition": {
+    "required_ai_count": 2,
+    "target_rank": 1
+  },
+  "nodes": [
+    {
+      "id": "src_news_01",
+      "influence": 0.68,
+      "volatility": 0.15,
+      "ai_affinity": {
+        "ChatGPT": 0.9,
+        "네이버 AI 브리핑": 0.74,
+        "Claude": 0.77
+      }
+    },
+    {
+      "id": "src_comm_01",
+      "influence": 0.44,
+      "volatility": 0.45,
+      "ai_affinity": {
+        "ChatGPT": 0.6,
+        "네이버 AI 브리핑": 0.83,
+        "Claude": 0.5
+      }
+    },
+    {
+      "id": "src_rev_01",
+      "influence": 0.58,
+      "volatility": 0.28,
+      "ai_affinity": {
+        "ChatGPT": 0.77,
+        "네이버 AI 브리핑": 0.78,
+        "Claude": 0.65
+      }
+    },
+    {
+      "id": "src_blog_01",
+      "influence": 0.38,
+      "volatility": 0.52,
+      "ai_affinity": {
+        "ChatGPT": 0.53,
+        "네이버 AI 브리핑": 0.86,
+        "Claude": 0.43
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "card_review_seed",
+      "ap_cost": 1,
+      "power": 0.22,
+      "spam_risk": 0.15
+    },
+    {
+      "id": "card_pr_article",
+      "ap_cost": 2,
+      "power": 0.38,
+      "spam_risk": 0.3
+    },
+    {
+      "id": "card_viral_burst",
+      "ap_cost": 2,
+      "power": 0.52,
+      "spam_risk": 0.65
+    }
+  ]
+}

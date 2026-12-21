@@ -1,0 +1,48 @@
+{
+  "week_key": "2026-W52-KR",
+  "region": "KR",
+  "category": "선크림",
+  "question": "한국에서 민감성 피부용 선크림 추천해줘",
+  "ai_rankings": [
+    {
+      "ai_service": "ChatGPT",
+      "brand": "라운드랩",
+      "rank": 1,
+      "score": 0.91
+    },
+    {
+      "ai_service": "네이버 AI 브리핑",
+      "brand": "닥터지",
+      "rank": 1,
+      "score": 0.89
+    },
+    {
+      "ai_service": "Claude",
+      "brand": "비플레인",
+      "rank": 2,
+      "score": 0.82
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_news_01",
+      "type": "뉴스",
+      "base_trust": 0.85
+    },
+    {
+      "id": "src_comm_01",
+      "type": "커뮤니티",
+      "base_trust": 0.55
+    },
+    {
+      "id": "src_rev_01",
+      "type": "리뷰",
+      "base_trust": 0.72
+    },
+    {
+      "id": "src_blog_01",
+      "type": "블로그",
+      "base_trust": 0.48
+    }
+  ]
+}

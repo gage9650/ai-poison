@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "week_key",
+    "region",
+    "category",
+    "question",
+    "ai_rankings",
+    "sources"
+  ],
+  "properties": {
+    "week_key": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "question": {
+      "type": "string"
+    },
+    "ai_rankings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ai_service",
+          "brand",
+          "rank",
+          "score"
+        ],
+        "properties": {
+          "ai_service": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "score": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "base_trust"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "뉴스",
+              "커뮤니티",
+              "리뷰",
+              "블로그"
+            ]
+          },
+          "base_trust": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  }
+}

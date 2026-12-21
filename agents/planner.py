@@ -20,7 +20,7 @@ and a separate QA component will verify it before a draft pull request is opened
 
 
 def _safe_relative_path(value: str) -> bool:
-    if not isinstance(value, str) or not value or value.endswith("/") or "\\\\" in value:
+    if not isinstance(value, str) or not value or value.endswith("/") or "\\" in value:
         return False
     path = PurePosixPath(value)
     return not path.is_absolute() and all(part not in ("", ".", "..", ".git") for part in path.parts)
@@ -112,7 +112,7 @@ def main() -> int:
         "coder_enabled": True,
     }
     destination = _report_dir(root) / "tasks.json"
-    destination.mkdir(parents=True, exist_ok=True) if not destination.parent.exists() else None
+    destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(output, ensure_ascii=False, indent=2))
     return 0 if not errors else 1

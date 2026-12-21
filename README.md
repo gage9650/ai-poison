@@ -22,8 +22,9 @@ The self-improvement workflow is separate from the original simulation pipeline:
 1. **Observer** (agents/self_improver.py) inspects repository signals and creates improvement proposals. It does not edit source files.
 2. **Planner** (agents/planner.py) turns proposals into small, validated task specifications.
 3. **Coder** (agents/coder.py) applies only allowlisted file changes on a new task branch. The default mock mode supports deterministic maintenance tasks; a configured OpenAI-compatible model can handle other approved tasks.
-4. **QA** (agents/qa.py) runs fixed regression-test and compile checks and verifies that only declared files changed.
-5. **Publisher** is the final GitHub Actions step. It pushes a task branch and opens a draft pull request only after QA succeeds.
+4. **Reviewer** (agents/reviewer.py) independently checks the changed-file allowlist, protected paths, file sizes, UTF-8 text, and secret-like patterns.
+5. **QA** (agents/qa.py) runs fixed regression-test and compile checks and verifies that only declared files changed.
+6. **Publisher** is the final GitHub Actions step. It pushes a task branch and opens a draft pull request only after Reviewer and QA succeed.
 
 The automated workflow never changes the default branch or merges a pull request. Human review remains required.
 

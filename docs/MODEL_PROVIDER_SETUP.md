@@ -23,6 +23,7 @@ Never commit API keys to source files, JSON configuration, issues, or logs. If t
 - Observer scans the repository and creates proposals without editing source files.
 - Planner converts a proposal into a constrained JSON task and validates its file list.
 - Coder uses the selected model to generate complete UTF-8 file contents for explicitly approved paths. It does not execute model-generated commands. The default mock mode supports deterministic README and Python bytecode maintenance tasks.
+- Reviewer independently re-checks the changed-file allowlist, protected paths, file sizes, UTF-8 text, and secret-like patterns.
 - QA verifies that the working-tree changes exactly match the Coder's declared file list, then runs unit tests, compile checks, and git diff --check.
 - Publisher runs only after QA passes. It pushes an isolated task branch and creates a draft PR against feature/multi-agent-automation.
 
@@ -40,7 +41,7 @@ Never commit API keys to source files, JSON configuration, issues, or logs. If t
 
 The workflow declares read-only permissions globally and grants contents: write plus pull-requests: write only to its automation job. The checkout step disables credential persistence. The GitHub token is not available during Coder or QA; it is supplied only to the fixed Publisher step after QA passes.
 
-Repository Actions settings must allow the workflow's GITHUB_TOKEN to write contents and pull requests. Organization-level policy may further restrict these permissions.
+Repository Actions settings must allow the workflow's GITHUB_TOKEN to write contents and pull requests. Also enable **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. When this setting is off, the workflow leaves the verified task branch in place and reports that a manual draft PR is needed. Organization-level policy may further restrict these permissions.
 
 ## Limitations
 

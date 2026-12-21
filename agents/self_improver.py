@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,28 @@ from typing import Any
 def _proposal(key: str, title: str, reason: str, priority: str, files: list[str]) -> dict[str, Any]:
     return {"id": key, "title": title, "reason": reason, "priority": priority,
             "suggested_files": files, "status": "PROPOSED"}
+
+
+def _tracked_bytecode(root: Path) -> list[str]:
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "-z", "--", "*.pyc"],
+            cwd=root, capture_output=True, timeout=10, check=False,
+        )
+        if result.returncode == 0:
+            return sorted(
+                item.decode("utf-8")
+                for item in result.stdout.split(b"\0")
+                if item and "__pycache__/" in item.decode("utf-8")
+            )
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    # Temporary non-Git test roots use a filesystem fallback.
+    return sorted(
+        p.relative_to(root).as_posix()
+        for p in root.rglob("*.pyc")
+        if "__pycache__" in p.parts and p.is_file() and not p.is_symlink()
+    )
 
 
 def _has_bounded_pipeline_retry(root: Path, source: str) -> bool:
@@ -42,15 +65,11 @@ def assess_repository(root: Path, policy: dict[str, Any]) -> list[dict[str, Any]
         proposals.append(_proposal("QA-001", "Add automated regression tests",
             "No tests/ directory exists, so changes cannot be checked consistently.", "HIGH", ["tests/test_smoke.py"]))
     if signals.get("flag_tracked_bytecode", True):
-        bytecode = sorted(
-            str(p.relative_to(root)).replace(os.sep, "/")
-            for p in root.rglob("*.pyc")
-            if "__pycache__" in p.parts and p.is_file() and not p.is_symlink()
-        )
+        bytecode = _tracked_bytecode(root)
         if bytecode:
             proposals.append(_proposal("CLEAN-001", "Remove tracked Python bytecode and add ignore rules",
-                f"Found {len(bytecode)} Python bytecode file(s); generated files should not be versioned.",
-                "MEDIUM", [".gitignore", *bytecode[:10]]))
+                f"Found {len(bytecode)} tracked Python bytecode file(s); generated files should not be versioned.",
+                "MEDIUM", [".gitignore", *bytecode[:20]]))
     pipeline = root / "run_pipeline.py"
     if signals.get("flag_unbounded_pipeline_loop", True) and pipeline.exists():
         source = pipeline.read_text(encoding="utf-8")

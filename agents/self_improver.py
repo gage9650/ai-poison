@@ -92,6 +92,7 @@ def build_report(root: Path) -> dict[str, Any]:
     proposals = assess_repository(root, policy)
     return {"system": "AI POISON Self-Improvement Planner", "mode": "read_only_planning",
             "source_writes_enabled": bool(policy.get("allow_source_writes", False)),
+            "isolated_task_writes_enabled": bool(policy.get("allow_isolated_task_writes", False)),
             "max_iterations_per_run": int(policy.get("max_iterations_per_run", 1)),
             "proposal_count": len(proposals), "proposals": proposals}
 

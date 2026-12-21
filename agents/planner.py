@@ -20,7 +20,7 @@ Do not write code. The Coder is a separate, not-yet-enabled component."""
 
 def _safe_relative_path(value: str) -> bool:
     path = Path(value)
-    return bool(value) and not path.is_absolute() and ".." not in path.parts and "\\\\" not in value
+    return bool(value) and not path.is_absolute() and ".." not in path.parts and chr(92) not in value
 
 
 def validate_task(task: dict[str, Any], proposal: dict[str, Any], policy: dict[str, Any]) -> list[str]:
@@ -47,7 +47,10 @@ def validate_task(task: dict[str, Any], proposal: dict[str, Any], policy: dict[s
                 errors.append("Task contains an unsafe file path.")
             elif path not in allowed:
                 errors.append(f"Task requested a file not present in the proposal: {path}")
-            if any(path == protected or path.startswith(protected.rstrip("*")) for protected in policy.get("protected_paths", [])):
+            if isinstance(path, str) and any(
+                path == protected or path.startswith(protected.rstrip("*"))
+                for protected in policy.get("protected_paths", [])
+            ):
                 errors.append(f"Task targets a protected path: {path}")
     criteria = task["acceptance_criteria"]
     if not isinstance(criteria, list) or not 1 <= len(criteria) <= 8 or any(

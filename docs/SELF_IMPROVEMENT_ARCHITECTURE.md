@@ -47,6 +47,12 @@ AI POISON이 저장소를 주기적으로 점검하고, 개선 과제를 만들�
 - 저장소 설정에서 Settings → Actions → General의 **Allow GitHub Actions to create and approve pull requests** 옵션이 켜져 있어야 Actions가 Draft PR을 자동 생성한다. 꺼져 있으면 검증된 작업 브랜치와 artifact는 생성되고, PR 생성은 경고로 표시한다.
 - schedule 이벤트는 GitHub 정책상 기본 브랜치에 workflow가 존재해야 활성화된다. 기능 브랜치에서는 push와 수동 실행을 사용할 수 있다.
 
+## 현재 브랜치에서의 실행 조건
+
+- `push` 트리거는 `feature/multi-agent-automation`에 push될 때 실제 실행되는 것을 확인했다.
+- GitHub 규칙상 `workflow_dispatch`와 `schedule`은 workflow 파일이 기본 브랜치에 있어야 작동한다. 현재 작업은 기능 브랜치만 수정했으므로 주간 예약 실행과 Actions의 수동 실행 버튼은 이 파일을 기본 브랜치에도 반영하기 전까지 활성화되지 않는다.
+- 자동 Draft PR 생성에는 저장소의 **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** 옵션이 필요하다. 꺼져 있으면 자동화는 성공적으로 끝나지만 PR 생성 단계에서 안내 경고를 남긴다.
+
 ## 관련 파일
 
 - agents/self_improver.py — Observer

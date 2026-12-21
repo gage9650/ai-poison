@@ -46,3 +46,10 @@ Repository Actions settings must allow the workflow's GITHUB_TOKEN to write cont
 ## Limitations
 
 The OpenAI-compatible adapter expects a /chat/completions endpoint that supports JSON-object responses. Compatibility varies by provider. The model's output is not trusted: paths, output shape, sizes, and secret-like strings are checked again before changes are applied. These checks reduce risk but do not prove generated source code is safe; review every draft PR before merging.
+
+## Branch-only activation note
+
+- The `push` trigger has been verified on `feature/multi-agent-automation`.
+- GitHub requires `workflow_dispatch` and `schedule` workflow files to exist on the default branch. Because this work intentionally changes only the feature branch, manual dispatch and weekly scheduling will not activate until the workflow file is also merged or copied to the default branch.
+- Automatic draft PR creation also requires **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. When disabled, the workflow completes with a warning and leaves the verified task branch available for a manually created PR.
+

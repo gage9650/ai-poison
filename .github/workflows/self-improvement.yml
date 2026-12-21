@@ -51,8 +51,42 @@ jobs:
           AI_POISON_API_KEY: ${{ secrets.AI_POISON_API_KEY }}
         run: python -m agents.planner
 
+      - name: Skip tasks already covered by an open pull request
+        id: dedupe
+        env:
+          AI_POISON_REPORT_DIR: ${{ runner.temp }}/ai-poison-reports
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const path = require("path");
+            const reportPath = path.join(process.env.AI_POISON_REPORT_DIR, "tasks.json");
+            const payload = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+            const taskIds = (payload.tasks || []).map(task => task.task_id).filter(Boolean);
+            if (!taskIds.length) {
+              core.setOutput("skip", "false");
+              return;
+            }
+            const { owner, repo } = context.repo;
+            const base = "feature/multi-agent-automation";
+            const open = await github.rest.pulls.list({
+              owner, repo, state: "open", base, per_page: 100
+            });
+            const match = open.data.find(pr =>
+              pr.head.ref.startsWith("ai-poison/auto/") &&
+              taskIds.every(id => pr.title.includes(id))
+            );
+            if (match) {
+              core.info("Matching open PR already exists: " + match.html_url);
+              core.setOutput("skip", "true");
+              core.setOutput("existing_pr_url", match.html_url);
+            } else {
+              core.setOutput("skip", "false");
+            }
+
       - name: Apply allowlisted changes on an isolated task branch
         id: coder
+        if: steps.dedupe.outputs.skip != 'true'
         env:
           AI_POISON_REPORT_DIR: ${{ runner.temp }}/ai-poison-reports
           AI_POISON_MODEL_PROVIDER: ${{ vars.AI_POISON_MODEL_PROVIDER || 'mock' }}

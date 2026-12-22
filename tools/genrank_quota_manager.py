@@ -74,13 +74,13 @@ class GenRankQuotaManager:
             raise ValueError("question_count must be a positive integer")
         current = self._parse_time(now or datetime.now(UTC))
         local = current.astimezone(SEOUL)
-        minute_start = current.replace(second=0, microsecond=0)
+        minute_start = current - timedelta(seconds=60)
         day_start = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
         month_start = local.replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
 
         with self._lock:
             events = [(at, units) for at, units in self._load() if at >= month_start]
-            minute_used = sum(n for at, n in events if at >= minute_start)
+            minute_used = sum(n for at, n in events if at > minute_start)
             day_used = sum(n for at, n in events if at >= day_start)
             month_used = sum(n for _, n in events)
             checks = (

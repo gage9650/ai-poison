@@ -1,5 +1,22 @@
 {
   "latest_stage": "../data/stages/final_2026-W52-KR.json",
   "stage_id": "stage_2026-W52-KR_rev0",
-  "week_key": "2026-W52-KR"
+  "week_key": "2026-W52-KR",
+  "measured_week": "2026-W52",
+  "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+  "data_mode": "cache",
+  "stages": [
+    {
+      "stage_id": "stage_2026-W52-KR_rev0",
+      "week_key": "2026-W52-KR",
+      "measured_week": "2026-W52",
+      "category": "선크림",
+      "target_brand": "챌린저브랜드",
+      "difficulty": "normal",
+      "path": "../data/stages/final_2026-W52-KR.json",
+      "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+      "data_mode": "cache",
+      "question": "한국에서 민감성 피부용 선크림 추천해줘"
+    }
+  ]
 }

@@ -5,6 +5,9 @@
     "stage_id",
     "target_brand",
     "max_turns",
+    "measured_week",
+    "source_url",
+    "data_mode",
     "win_condition",
     "nodes",
     "cards"
@@ -16,9 +19,31 @@
     "target_brand": {
       "type": "string"
     },
+    "category": {
+      "type": "string"
+    },
+    "question": {
+      "type": "string"
+    },
     "max_turns": {
       "type": "integer",
       "minimum": 1
+    },
+    "measured_week": {
+      "type": "string",
+      "pattern": "^\\d{4}-W\\d{2}$"
+    },
+    "source_url": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "data_mode": {
+      "type": "string",
+      "enum": [
+        "live",
+        "cache",
+        "mock"
+      ]
     },
     "win_condition": {
       "type": "object",
@@ -45,10 +70,16 @@
           "id",
           "influence",
           "volatility",
-          "ai_affinity"
+          "ai_affinity",
+          "measured_week",
+          "source_url",
+          "data_mode"
         ],
         "properties": {
           "id": {
+            "type": "string"
+          },
+          "type": {
             "type": "string"
           },
           "influence": {
@@ -59,6 +90,20 @@
           },
           "ai_affinity": {
             "type": "object"
+          },
+          "measured_week": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "data_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "cache",
+              "mock"
+            ]
           }
         }
       }
@@ -71,7 +116,10 @@
           "id",
           "ap_cost",
           "power",
-          "spam_risk"
+          "spam_risk",
+          "measured_week",
+          "source_url",
+          "data_mode"
         ],
         "properties": {
           "id": {
@@ -88,6 +136,20 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "measured_week": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "data_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "cache",
+              "mock"
+            ]
           }
         }
       }

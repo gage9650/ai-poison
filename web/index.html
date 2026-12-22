@@ -37,6 +37,22 @@
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px;
       padding: 6px 12px; font-size: 13px; font-weight: 600;
     }
+    .controls-bar {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    @media (max-width: 680px) { .controls-bar { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field select {
+      width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px;
+    }
+    .status-banner {
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; display: none;
+      border: 1px solid var(--warn); background: rgba(255,159,28,0.12); color: #ffd699;
+    }
+    .status-banner.show { display: block; }
+    .status-banner.err { border-color: var(--bad); background: rgba(255,77,109,0.14); color: #ffadc0; }
     .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
     @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
     .card-box {
@@ -44,9 +60,9 @@
     }
     h2 { margin: 0 0 12px; font-size: 15px; color: var(--accent); }
     .ai-row { margin-bottom: 12px; }
-    .ai-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+    .ai-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; gap: 8px; }
     .bar-bg { height: 12px; background: #0a0e16; border-radius: 999px; overflow: hidden; border: 1px solid #223047; }
-    .bar-fill { height: 100%; width: 25%; background: linear-gradient(90deg, var(--accent), var(--good)); transition: width 0.25s ease; }
+    .bar-fill { height: 100%; width: 25%; background: var(--good); transition: width 0.25s ease; }
     .nodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .node {
       background: var(--panel-2); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px;
@@ -82,7 +98,9 @@
     }
     .banner.win { display: block; background: rgba(46,196,182,0.16); border: 1px solid var(--good); color: #9ef0e6; }
     .banner.lose { display: block; background: rgba(255,77,109,0.16); border: 1px solid var(--bad); color: #ffadc0; }
-    .src-badge { font-size: 11px; color: var(--muted); }
+    .src-badge { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+    .src-badge a, .provenance-inline a { color: var(--accent); text-decoration: underline; }
+    .provenance-inline { font-size: 11px; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -99,13 +117,39 @@
       </div>
     </header>
 
+    <section class="controls-bar" aria-label="스테이지 조건 선택">
+      <div class="field">
+        <label for="categorySelect">카테고리</label>
+        <select id="categorySelect">
+          <option value="선크림">선크림</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="brandSelect">목표 브랜드</label>
+        <select id="brandSelect">
+          <option value="챌린저브랜드">챌린저브랜드</option>
+          <option value="라운드랩">라운드랩</option>
+          <option value="닥터지">닥터지</option>
+          <option value="비플레인">비플레인</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="difficultySelect">주차 / 난이도</label>
+        <select id="difficultySelect">
+          <option value="2026-W52|normal">2026-W52 · 보통 (2개 AI ≥ 85%)</option>
+          <option value="2026-W52|hard">2026-W52 · 어려움 (3개 AI ≥ 85%)</option>
+        </select>
+      </div>
+    </section>
+
+    <div id="statusBanner" class="status-banner" role="status"></div>
     <div id="resultBanner" class="banner"></div>
 
     <div class="grid">
       <section class="card-box">
         <h2>1. AI 추천 점유율 (실시간 오염도)</h2>
         <div id="aiBars"></div>
-        <div class="src-badge" id="dataSourceNote">데이터 소스: 내장 폴백 (HTTP 서버 실행 시 final_2026-W52-KR.json 자동 로드)</div>
+        <div class="src-badge" id="dataSourceNote">데이터 소스 로딩 중...</div>
       </section>
 
       <section class="card-box">
@@ -131,10 +175,33 @@
   </div>
 
   <script>
-    const EMBEDDED_STAGE = {"stage_id": "stage_2026-W52-KR_rev0", "target_brand": "챌린저브랜드", "max_turns": 5, "win_condition": {"required_ai_count": 2, "target_rank": 1}, "nodes": [{"id": "src_news_01", "influence": 0.68, "volatility": 0.15, "ai_affinity": {"ChatGPT": 0.9, "네이버 AI 브리핑": 0.74, "Claude": 0.77}}, {"id": "src_comm_01", "influence": 0.44, "volatility": 0.45, "ai_affinity": {"ChatGPT": 0.6, "네이버 AI 브리핑": 0.83, "Claude": 0.5}}, {"id": "src_rev_01", "influence": 0.58, "volatility": 0.28, "ai_affinity": {"ChatGPT": 0.77, "네이버 AI 브리핑": 0.78, "Claude": 0.65}}, {"id": "src_blog_01", "influence": 0.38, "volatility": 0.52, "ai_affinity": {"ChatGPT": 0.53, "네이버 AI 브리핑": 0.86, "Claude": 0.43}}], "cards": [{"id": "card_review_seed", "ap_cost": 1, "power": 0.22, "spam_risk": 0.15}, {"id": "card_pr_article", "ap_cost": 2, "power": 0.38, "spam_risk": 0.3}, {"id": "card_viral_burst", "ap_cost": 2, "power": 0.52, "spam_risk": 0.65}]};
+    const EMBEDDED_STAGE = {
+      stage_id: "stage_2026-W52-KR_rev0",
+      target_brand: "챌린저브랜드",
+      category: "선크림",
+      question: "한국에서 민감성 피부용 선크림 추천해줘",
+      measured_week: "2026-W52",
+      source_url: "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+      data_mode: "mock",
+      max_turns: 5,
+      win_condition: { required_ai_count: 2, target_rank: 1 },
+      nodes: [
+        { id: "src_news_01", type: "뉴스", influence: 0.68, volatility: 0.15, ai_affinity: { "ChatGPT": 0.9, "네이버 AI 브리핑": 0.74, "Claude": 0.77 }, measured_week: "2026-W52", source_url: "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52", data_mode: "mock" },
+        { id: "src_comm_01", type: "커뮤니티", influence: 0.44, volatility: 0.45, ai_affinity: { "ChatGPT": 0.6, "네이버 AI 브리핑": 0.83, "Claude": 0.5 }, measured_week: "2026-W52", source_url: "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52", data_mode: "mock" },
+        { id: "src_rev_01", type: "리뷰", influence: 0.58, volatility: 0.28, ai_affinity: { "ChatGPT": 0.77, "네이버 AI 브리핑": 0.78, "Claude": 0.65 }, measured_week: "2026-W52", source_url: "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52", data_mode: "mock" },
+        { id: "src_blog_01", type: "블로그", influence: 0.38, volatility: 0.52, ai_affinity: { "ChatGPT": 0.53, "네이버 AI 브리핑": 0.86, "Claude": 0.43 }, measured_week: "2026-W52", source_url: "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52", data_mode: "mock" }
+      ],
+      cards: [
+        { id: "card_review_seed", ap_cost: 1, power: 0.22, spam_risk: 0.15, measured_week: "2026-W52", source_url: "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52", data_mode: "mock" },
+        { id: "card_pr_article", ap_cost: 2, power: 0.38, spam_risk: 0.3, measured_week: "2026-W52", source_url: "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52", data_mode: "mock" },
+        { id: "card_viral_burst", ap_cost: 2, power: 0.52, spam_risk: 0.65, measured_week: "2026-W52", source_url: "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52", data_mode: "mock" }
+      ]
+    };
+
     const AI_NAMES = ["ChatGPT", "네이버 AI 브리핑", "Claude"];
 
-    let stage = EMBEDDED_STAGE;
+    let baseStage = EMBEDDED_STAGE;
+    let stage = JSON.parse(JSON.stringify(EMBEDDED_STAGE));
     let turn = 1;
     let ap = 4;
     let selectedNodeId = null;
@@ -142,12 +209,39 @@
     let gameOver = false;
     let aiScores = {};
 
+    function setStatusBanner(text, isError = false) {
+      const el = document.getElementById("statusBanner");
+      if (!text) {
+        el.className = "status-banner";
+        el.textContent = "";
+        return;
+      }
+      el.className = "status-banner show" + (isError ? " err" : "");
+      el.textContent = text;
+    }
+
     function addLog(msg, color = "#cbd5e1") {
       const box = document.getElementById("logBox");
       const line = document.createElement("div");
       line.style.color = color;
       line.textContent = `[T${turn}] ${msg}`;
       box.prepend(line);
+    }
+
+    function applyUserSelections() {
+      const brand = document.getElementById("brandSelect").value;
+      const diffVal = document.getElementById("difficultySelect").value;
+      const [, diff] = diffVal.split("|");
+      stage = JSON.parse(JSON.stringify(baseStage));
+      stage.target_brand = brand;
+      if (diff === "hard") {
+        stage.win_condition.required_ai_count = Math.min(3, AI_NAMES.length);
+        stage.max_turns = Math.max(4, baseStage.max_turns - 1);
+      } else {
+        stage.win_condition.required_ai_count = baseStage.win_condition.required_ai_count;
+        stage.max_turns = baseStage.max_turns;
+      }
+      resetGame();
     }
 
     function resetGame() {
@@ -162,18 +256,33 @@
       banner.className = "banner";
       banner.textContent = "";
       document.getElementById("logBox").innerHTML = "";
-      addLog(`스테이지 '${stage.stage_id}' 시작 — 타겟: ${stage.target_brand}`);
+      if (!stage.nodes.length || !stage.cards.length) {
+        setStatusBanner("표시할 스테이지 노드 또는 카드 데이터가 비어 있습니다. 파이프라인 스냅샷을 확인하세요.", true);
+      } else if (stage.data_mode === "mock") {
+        setStatusBanner("폴백 모드(mock): 실시간 GenRank API 응답을 받지 못해 로컬 샘플 스냅샷으로 실행 중입니다.");
+      } else if (stage.data_mode === "cache") {
+        setStatusBanner("캐시 모드(cache): 저장된 주간 스냅샷 데이터로 실행 중입니다.");
+      } else {
+        setStatusBanner("");
+      }
+      addLog(`스테이지 '${stage.stage_id}' 시작 — 타겟: ${stage.target_brand} (${stage.measured_week}, ${stage.data_mode})`);
       render();
     }
 
     function render() {
+      const safeUrl = stage.source_url || "https://genrank.com";
+      const week = stage.measured_week || "unknown";
       document.getElementById("stageMeta").textContent =
-        `Stage: ${stage.stage_id} | Target: ${stage.target_brand} | Win: ${stage.win_condition.required_ai_count}개 AI ≥ 85%`;
+        `Stage: ${stage.stage_id} | Target: ${stage.target_brand} | 측정 주: ${week} | 데이터 모드: ${stage.data_mode}`;
       document.getElementById("turnHud").textContent = `턴: ${turn} / ${stage.max_turns}`;
       document.getElementById("apHud").textContent = `AP: ${ap}`;
       document.getElementById("goalHud").textContent = `목표: ${stage.win_condition.required_ai_count}개 AI ≥ 85%`;
 
-      // AI bars
+      const noteEl = document.getElementById("dataSourceNote");
+      noteEl.innerHTML =
+        `측정 주: <strong>${week}</strong> · 모드: <strong>${stage.data_mode}</strong> · ` +
+        `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">GenRank 원본 출처 보기</a>`;
+
       const barsEl = document.getElementById("aiBars");
       barsEl.innerHTML = "";
       AI_NAMES.forEach(name => {
@@ -182,27 +291,30 @@
         const row = document.createElement("div");
         row.className = "ai-row";
         row.innerHTML = `
-          <div class="ai-head"><span>${name}</span><strong>${pct}%</strong></div>
+          <div class="ai-head">
+            <span>${name} <span class="provenance-inline">(${week} · <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">출처</a>)</span></span>
+            <strong>${pct}%</strong>
+          </div>
           <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
         `;
         barsEl.appendChild(row);
       });
 
-      // Nodes
       const nodeEl = document.getElementById("nodeList");
       nodeEl.innerHTML = "";
       stage.nodes.forEach(n => {
         const btn = document.createElement("button");
         btn.className = "node" + (n.id === selectedNodeId ? " selected" : "");
+        const nUrl = n.source_url || safeUrl;
         btn.innerHTML = `
           <div class="node-id">${n.id}</div>
           <div class="meta">영향력 ${n.influence} · 변동성 ${n.volatility}</div>
+          <div class="provenance-inline">${n.measured_week || week} · <a href="${nUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">원본</a></div>
         `;
         btn.onclick = () => { selectedNodeId = n.id; render(); };
         nodeEl.appendChild(btn);
       });
 
-      // Cards
       const cardEl = document.getElementById("cardList");
       cardEl.innerHTML = "";
       stage.cards.forEach(c => {
@@ -272,22 +384,29 @@
     }
 
     async function tryLoadLatestStage() {
+      const slowTimer = setTimeout(() => {
+        setStatusBanner("응답이 지연되고 있습니다. 네트워크 상태를 확인하거나 잠시 기다려 주세요.");
+      }, 1500);
       try {
         const res = await fetch("../data/stages/final_2026-W52-KR.json", { cache: "no-store" });
         if (res.ok) {
-          stage = await res.json();
-          document.getElementById("dataSourceNote").textContent =
-            "데이터 소스: ../data/stages/final_2026-W52-KR.json (파이프라인 동기화됨)";
+          baseStage = await res.json();
+          stage = JSON.parse(JSON.stringify(baseStage));
         }
       } catch (_) {
         // Keep EMBEDDED_STAGE when opened via file://
+      } finally {
+        clearTimeout(slowTimer);
       }
-      resetGame();
+      applyUserSelections();
     }
 
     document.getElementById("injectBtn").onclick = injectCard;
     document.getElementById("endTurnBtn").onclick = endTurn;
     document.getElementById("resetBtn").onclick = resetGame;
+    document.getElementById("brandSelect").onchange = applyUserSelections;
+    document.getElementById("categorySelect").onchange = applyUserSelections;
+    document.getElementById("difficultySelect").onchange = applyUserSelections;
 
     tryLoadLatestStage();
   </script>

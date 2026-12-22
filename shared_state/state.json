@@ -17,5 +17,11 @@
   "pd_decision": {
     "decision": "APPROVED",
     "reason": "Passed QA win-rate bounds."
-  }
+  },
+  "llm_calls_used": 4,
+  "data_mode": "cache",
+  "fallback_reason": "cache_fallback: missing_env: GENRANK_API_BASE_URL or GENRANK_API_KEY not set",
+  "api_status": "missing_env: GENRANK_API_BASE_URL or GENRANK_API_KEY not set",
+  "measured_week": "2026-W52",
+  "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52"
 }

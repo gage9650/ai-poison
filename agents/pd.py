@@ -1,6 +1,7 @@
-import json
 import shutil
 from pathlib import Path
+from tools.notifier import notify_escalation
+
 
 def run_pd_review(root: Path, state: dict, limits: dict, store) -> dict:
     qa = state["qa_report"]
@@ -20,8 +21,10 @@ def run_pd_review(root: Path, state: dict, limits: dict, store) -> dict:
         state["status"] = "RETRY_REQUESTED"
         store.append_log("PD", f"REJECTED (retry {state['revision_count']}/{limits['max_retries']})")
     else:
-        state["pd_decision"] = {"decision": "NEEDS_HUMAN_REVIEW", "reason": "Max retries exceeded."}
+        reason = "Max retries exceeded."
+        state["pd_decision"] = {"decision": "NEEDS_HUMAN_REVIEW", "reason": reason}
         state["status"] = "NEEDS_HUMAN_REVIEW"
-        store.append_log("PD", "Escalated to NEEDS_HUMAN_REVIEW")
+        store.append_log("PD", f"Escalated to NEEDS_HUMAN_REVIEW ({reason})")
+        notify_escalation(root, state, reason=reason, context={"issues": qa.get("issues", [])})
 
     return state["pd_decision"]

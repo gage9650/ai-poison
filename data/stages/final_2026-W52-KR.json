@@ -1,7 +1,12 @@
 {
   "stage_id": "stage_2026-W52-KR_rev0",
   "target_brand": "챌린저브랜드",
+  "category": "선크림",
+  "question": "한국에서 민감성 피부용 선크림 추천해줘",
   "max_turns": 5,
+  "measured_week": "2026-W52",
+  "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+  "data_mode": "cache",
   "win_condition": {
     "required_ai_count": 2,
     "target_rank": 1
@@ -9,43 +14,59 @@
   "nodes": [
     {
       "id": "src_news_01",
+      "type": "뉴스",
       "influence": 0.68,
       "volatility": 0.15,
       "ai_affinity": {
         "ChatGPT": 0.9,
         "네이버 AI 브리핑": 0.74,
         "Claude": 0.77
-      }
+      },
+      "measured_week": "2026-W52",
+      "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+      "data_mode": "cache"
     },
     {
       "id": "src_comm_01",
+      "type": "커뮤니티",
       "influence": 0.44,
       "volatility": 0.45,
       "ai_affinity": {
         "ChatGPT": 0.6,
         "네이버 AI 브리핑": 0.83,
         "Claude": 0.5
-      }
+      },
+      "measured_week": "2026-W52",
+      "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+      "data_mode": "cache"
     },
     {
       "id": "src_rev_01",
+      "type": "리뷰",
       "influence": 0.58,
       "volatility": 0.28,
       "ai_affinity": {
         "ChatGPT": 0.77,
         "네이버 AI 브리핑": 0.78,
         "Claude": 0.65
-      }
+      },
+      "measured_week": "2026-W52",
+      "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+      "data_mode": "cache"
     },
     {
       "id": "src_blog_01",
+      "type": "블로그",
       "influence": 0.38,
       "volatility": 0.52,
       "ai_affinity": {
         "ChatGPT": 0.53,
         "네이버 AI 브리핑": 0.86,
         "Claude": 0.43
-      }
+      },
+      "measured_week": "2026-W52",
+      "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+      "data_mode": "cache"
     }
   ],
   "cards": [
@@ -53,19 +74,28 @@
       "id": "card_review_seed",
       "ap_cost": 1,
       "power": 0.22,
-      "spam_risk": 0.15
+      "spam_risk": 0.15,
+      "measured_week": "2026-W52",
+      "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+      "data_mode": "cache"
     },
     {
       "id": "card_pr_article",
       "ap_cost": 2,
       "power": 0.38,
-      "spam_risk": 0.3
+      "spam_risk": 0.3,
+      "measured_week": "2026-W52",
+      "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+      "data_mode": "cache"
     },
     {
       "id": "card_viral_burst",
       "ap_cost": 2,
       "power": 0.52,
-      "spam_risk": 0.65
+      "spam_risk": 0.65,
+      "measured_week": "2026-W52",
+      "source_url": "https://genrank.com/rankings/kr/%EC%84%A0%ED%81%AC%EB%A6%BC?week=2026-W52",
+      "data_mode": "cache"
     }
   ]
 }

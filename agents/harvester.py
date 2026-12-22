@@ -1,25 +1,44 @@
-import json
-import shutil
 from pathlib import Path
+from tools.genrank_adapter import load_snapshot_with_fallback
 from tools.validator import validate_against_schema
 
-def run_harvester(root: Path, state: dict, store) -> dict:
+
+def run_harvester(
+    root: Path,
+    state: dict,
+    store,
+    limits: dict | None = None,
+    opener=None,
+) -> dict:
     week_key = state["week_key"]
-    raw_dir = root / "data/raw"
-    snap_path = raw_dir / f"snapshot_{week_key}.json"
-    mock_path = raw_dir / "mock_kr_sunscreen.json"
+    category = state.get("category", "선크림")
+    region = state.get("region", "KR")
+    allow_mock = True if limits is None else bool(limits.get("allow_mock_fallback", True))
 
-    # Adapter placeholder: fallback to mock snapshot for offline/Phase 2 runs
-    if not snap_path.exists() and mock_path.exists():
-        shutil.copyfile(mock_path, snap_path)
-        store.append_log("Harvester", f"Mock fallback used -> {snap_path.name}")
+    kwargs = {
+        "root": root,
+        "week_key": week_key,
+        "category": category,
+        "state": state,
+        "store": store,
+        "allow_mock_fallback": allow_mock,
+        "region": region,
+    }
+    if opener is not None:
+        kwargs["opener"] = opener
 
-    snapshot = json.loads(snap_path.read_text(encoding="utf-8"))
+    snapshot, snap_path = load_snapshot_with_fallback(**kwargs)
     errors = validate_against_schema(snapshot, root / "schemas/snapshot.schema.json")
     if errors:
         raise ValueError(f"Snapshot schema invalid: {errors}")
 
     state["raw_snapshot_path"] = str(snap_path.relative_to(root))
+    state["measured_week"] = snapshot["measured_week"]
+    state["source_url"] = snapshot["source_url"]
+    state["data_mode"] = snapshot["data_mode"]
     state["status"] = "HARVESTED"
-    store.append_log("Harvester", f"Validated snapshot {snapshot['week_key']} ({len(snapshot['sources'])} sources)")
+    store.append_log(
+        "Harvester",
+        f"Validated snapshot {snapshot['week_key']} ({len(snapshot['sources'])} sources, mode={snapshot['data_mode']})",
+    )
     return snapshot

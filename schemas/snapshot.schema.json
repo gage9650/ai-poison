@@ -6,6 +6,9 @@
     "region",
     "category",
     "question",
+    "measured_week",
+    "source_url",
+    "data_mode",
     "ai_rankings",
     "sources"
   ],
@@ -22,6 +25,22 @@
     "question": {
       "type": "string"
     },
+    "measured_week": {
+      "type": "string",
+      "pattern": "^\\d{4}-W\\d{2}$"
+    },
+    "source_url": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "data_mode": {
+      "type": "string",
+      "enum": [
+        "live",
+        "cache",
+        "mock"
+      ]
+    },
     "ai_rankings": {
       "type": "array",
       "items": {
@@ -30,7 +49,10 @@
           "ai_service",
           "brand",
           "rank",
-          "score"
+          "score",
+          "measured_week",
+          "source_url",
+          "data_mode"
         ],
         "properties": {
           "ai_service": {
@@ -45,6 +67,20 @@
           },
           "score": {
             "type": "number"
+          },
+          "measured_week": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "data_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "cache",
+              "mock"
+            ]
           }
         }
       }
@@ -56,7 +92,10 @@
         "required": [
           "id",
           "type",
-          "base_trust"
+          "base_trust",
+          "measured_week",
+          "source_url",
+          "data_mode"
         ],
         "properties": {
           "id": {
@@ -75,6 +114,20 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "measured_week": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "data_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "cache",
+              "mock"
+            ]
           }
         }
       }

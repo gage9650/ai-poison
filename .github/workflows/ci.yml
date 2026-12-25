@@ -1,0 +1,33 @@
+name: AI POISON CI
+
+on:
+  push:
+    branches:
+      - asdf
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-poison-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Compile Python sources
+        run: python -m compileall -q agents tools tests run_pipeline.py
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v

@@ -64,3 +64,13 @@ For per-surface measurements, use the category matrix endpoint. Its `surfaces[]`
 - Plain-text API reference: https://www.genrank.com/api/v2/docs.md
 - Data & API overview: https://www.genrank.com/data?hl=ko
 - Terms: https://www.genrank.com/terms?hl=en
+
+## Implemented transport module (2026-12-26)
+
+- `tools/genrank_client.py` provides a standard-library GET client; no third-party HTTP dependency is required.
+- Credentials are injected at runtime. The module does not read or print a committed key.
+- Every outbound attempt reserves one HTTP request and one daily/monthly quota unit before network I/O. This is correct for category/matrix/citation reads. If a future integration calls `/questions/results`, reserve one HTTP request and the expected number of returned questions instead.
+- The client sends `If-None-Match` from its local cache and reuses the cached JSON on 304.
+- Response size and network timeout are bounded. A single retry is permitted only for 429/503 when `Retry-After` is present; the delay is capped at 10 seconds. Each retry reserves another request because it is another HTTP request.
+- The transport module is not yet wired into `agents/harvester.py`. Harvester still uses its existing mock snapshot path. Live mode must remain disabled until category/question configuration, a human-provided GitHub Actions secret, and end-to-end schema validation are in place.
+- The local quota ledger's thread lock is process-local. Before enabling concurrent workflows that share a ledger, use a cross-process lock or a single serialized workflow/concurrency group; GitHub Actions concurrency on a workflow alone does not coordinate separate workflows unless they share the same group.

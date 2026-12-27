@@ -14,13 +14,18 @@ from urllib.request import Request, urlopen
 BASE_URL = "https://www.genrank.com/api/v2"
 DEFAULT_TIMEOUT = 10
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+DEFAULT_MAX_RETRY_WAIT_SECONDS = 10
 
 
 class GenRankAPIError(RuntimeError):
-    def __init__(self, status, code):
+    def __init__(self, status, code, retry_after=None):
         self.status = status
         self.code = code
-        super().__init__(f"GenRank API request failed (HTTP {status}, {code})")
+        self.retry_after = retry_after
+        message = f"GenRank API request failed (HTTP {status}, {code})"
+        if retry_after is not None:
+            message += f"; retry after {retry_after} seconds"
+        super().__init__(message)
 
 
 class GenRankClient:
@@ -32,18 +37,20 @@ class GenRankClient:
         *,
         timeout=DEFAULT_TIMEOUT,
         max_response_bytes=MAX_RESPONSE_BYTES,
+        max_retry_wait_seconds=DEFAULT_MAX_RETRY_WAIT_SECONDS,
         opener=urlopen,
         sleep=time.sleep,
     ):
         if not isinstance(api_key, str) or not api_key.strip():
             raise ValueError("api_key must be provided at runtime")
-        if timeout <= 0 or max_response_bytes < 1:
-            raise ValueError("timeout and max_response_bytes must be positive")
+        if timeout <= 0 or max_response_bytes < 1 or max_retry_wait_seconds < 0:
+            raise ValueError("timeout/response size must be positive and retry wait non-negative")
         self._api_key = api_key.strip()
         self.quota_manager = quota_manager
         self.cache_dir = Path(cache_dir)
         self.timeout = timeout
         self.max_response_bytes = max_response_bytes
+        self.max_retry_wait_seconds = max_retry_wait_seconds
         self.opener = opener
         self.sleep = sleep
 
@@ -75,7 +82,8 @@ class GenRankClient:
             headers["If-None-Match"] = cached["etag"]
 
         url = BASE_URL + route + "?" + urlencode(params, doseq=True)
-        # At most one retry, and only after the provider's Retry-After delay.
+        # Retry only when the provider explicitly permits a short wait. Never
+        # truncate Retry-After: doing so would create another refused request.
         for attempt in range(2):
             self.quota_manager.reserve(question_count=1, request_count=1, now=now)
             request = Request(url, headers=headers, method="GET")
@@ -115,15 +123,20 @@ class GenRankClient:
                 except (ValueError, UnicodeDecodeError, AttributeError):
                     pass
                 retry_after = exc.headers.get("Retry-After") if exc.headers else None
-                if attempt == 0 and exc.code in (429, 503) and retry_after:
+                if attempt == 0 and exc.code in (429, 503) and retry_after and code != "QUOTA_EXCEEDED":
                     try:
-                        delay = min(max(float(retry_after), 0.0), 10.0)
+                        delay = float(retry_after)
                     except ValueError:
-                        delay = 1.0
-                    self.sleep(delay)
-                    continue
-                raise GenRankAPIError(exc.code, code) from None
-            except (URLError, TimeoutError) as exc:
+                        delay = None
+                    if delay is not None and delay >= 0:
+                        if delay > self.max_retry_wait_seconds:
+                            raise GenRankAPIError(
+                                exc.code, "RETRY_AFTER_TOO_LONG", retry_after=delay
+                            ) from None
+                        self.sleep(delay)
+                        continue
+                raise GenRankAPIError(exc.code, code, retry_after=retry_after) from None
+            except (URLError, TimeoutError):
                 raise GenRankAPIError(0, "NETWORK_ERROR") from None
             except (UnicodeDecodeError, json.JSONDecodeError):
                 raise GenRankAPIError(200, "INVALID_JSON") from None

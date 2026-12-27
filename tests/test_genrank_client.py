@@ -37,14 +37,22 @@ class GenRankClientTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def client(self, opener):
+    def client(self, opener, **kwargs):
         return GenRankClient(
             "test-key-not-real",
             self.quota,
             Path(self.temp.name),
             opener=opener,
             sleep=self.delays.append,
+            **kwargs,
         )
+
+    def http_error(self, request, status, retry_after, code="RATE_LIMITED"):
+        headers = Message()
+        if retry_after is not None:
+            headers["Retry-After"] = str(retry_after)
+        body = json.dumps({"error": "wait", "code": code}).encode("utf-8")
+        return HTTPError(request.full_url, status, "Request refused", headers, None)
 
     def test_requires_language_and_reserves_before_http(self):
         client = self.client(lambda request, timeout: FakeResponse(b'{"ok":true}'))
@@ -71,15 +79,13 @@ class GenRankClientTests(unittest.TestCase):
         self.assertEqual(client.get_json("/categories", params=params), {"version": 1})
         self.assertEqual(len(self.quota.calls), 2)
 
-    def test_retries_429_only_after_retry_after_and_reserves_each_request(self):
+    def test_retries_429_only_after_exact_short_retry_after(self):
         calls = []
 
         def opener(request, timeout):
             calls.append(request)
             if len(calls) == 1:
-                headers = Message()
-                headers["Retry-After"] = "2"
-                raise HTTPError(request.full_url, 429, "Too Many Requests", headers, None)
+                raise self.http_error(request, 429, 2)
             return FakeResponse(b'{"ok":true}')
 
         client = self.client(opener)
@@ -87,6 +93,29 @@ class GenRankClientTests(unittest.TestCase):
         self.assertEqual(result, {"ok": True})
         self.assertEqual(self.delays, [2.0])
         self.assertEqual(len(self.quota.calls), 2)
+
+    def test_does_not_truncate_long_retry_after_or_retry_early(self):
+        def opener(request, timeout):
+            raise self.http_error(request, 429, 3600)
+
+        client = self.client(opener)
+        with self.assertRaises(GenRankAPIError) as caught:
+            client.get_json("/categories", params={"language": "ko"})
+        self.assertEqual(caught.exception.code, "RETRY_AFTER_TOO_LONG")
+        self.assertEqual(caught.exception.retry_after, 3600.0)
+        self.assertEqual(self.delays, [])
+        self.assertEqual(len(self.quota.calls), 1)
+
+    def test_does_not_retry_exhausted_daily_or_monthly_quota(self):
+        def opener(request, timeout):
+            raise self.http_error(request, 429, 3600, code="QUOTA_EXCEEDED")
+
+        client = self.client(opener)
+        with self.assertRaises(GenRankAPIError) as caught:
+            client.get_json("/categories", params={"language": "ko"})
+        self.assertEqual(caught.exception.code, "QUOTA_EXCEEDED")
+        self.assertEqual(self.delays, [])
+        self.assertEqual(len(self.quota.calls), 1)
 
     def test_rejects_oversized_response(self):
         client = GenRankClient(

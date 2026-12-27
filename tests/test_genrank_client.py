@@ -1,3 +1,4 @@
+import io
 import json
 import tempfile
 import unittest
@@ -31,7 +32,6 @@ class GenRankClientTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.quota = FakeQuota()
-        self.calls = []
         self.delays = []
 
     def tearDown(self):
@@ -39,12 +39,8 @@ class GenRankClientTests(unittest.TestCase):
 
     def client(self, opener, **kwargs):
         return GenRankClient(
-            "test-key-not-real",
-            self.quota,
-            Path(self.temp.name),
-            opener=opener,
-            sleep=self.delays.append,
-            **kwargs,
+            "test-key-not-real", self.quota, Path(self.temp.name),
+            opener=opener, sleep=self.delays.append, **kwargs,
         )
 
     def http_error(self, request, status, retry_after, code="RATE_LIMITED"):
@@ -52,7 +48,7 @@ class GenRankClientTests(unittest.TestCase):
         if retry_after is not None:
             headers["Retry-After"] = str(retry_after)
         body = json.dumps({"error": "wait", "code": code}).encode("utf-8")
-        return HTTPError(request.full_url, status, "Request refused", headers, None)
+        return HTTPError(request.full_url, status, "Request refused", headers, io.BytesIO(body))
 
     def test_requires_language_and_reserves_before_http(self):
         client = self.client(lambda request, timeout: FakeResponse(b'{"ok":true}'))

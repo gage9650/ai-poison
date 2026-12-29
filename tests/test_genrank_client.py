@@ -90,6 +90,21 @@ class GenRankClientTests(unittest.TestCase):
         self.assertEqual(self.delays, [2.0])
         self.assertEqual(len(self.quota.calls), 2)
 
+    def test_does_not_retry_when_retry_after_is_zero(self):
+        calls = []
+
+        def opener(request, timeout):
+            calls.append(request)
+            raise self.http_error(request, 429, 0)
+
+        client = self.client(opener)
+        with self.assertRaises(GenRankAPIError) as caught:
+            client.get_json("/categories", params={"language": "ko"})
+        self.assertEqual(caught.exception.code, "RATE_LIMITED")
+        self.assertEqual(calls.__len__(), 1)
+        self.assertEqual(self.delays, [])
+        self.assertEqual(len(self.quota.calls), 1)
+
     def test_does_not_truncate_long_retry_after_or_retry_early(self):
         def opener(request, timeout):
             raise self.http_error(request, 429, 3600)

@@ -128,7 +128,7 @@ class GenRankClient:
                         delay = float(retry_after)
                     except ValueError:
                         delay = None
-                    if delay is not None and delay >= 0:
+                    if delay is not None and delay > 0:
                         if delay > self.max_retry_wait_seconds:
                             raise GenRankAPIError(
                                 exc.code, "RETRY_AFTER_TOO_LONG", retry_after=delay
